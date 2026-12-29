@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TripWarRoom.Api/TripWarRoom.Api.csproj" />
+    <Project Path="src/TripWarRoom.Application/TripWarRoom.Application.csproj" />
+    <Project Path="src/TripWarRoom.Domain/TripWarRoom.Domain.csproj" />
+    <Project Path="src/TripWarRoom.Infrastructure/TripWarRoom.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TripWarRoom.IntegrationTests/TripWarRoom.IntegrationTests.csproj" />
+    <Project Path="tests/TripWarRoom.UnitTests/TripWarRoom.UnitTests.csproj" />
+  </Folder>
+</Solution>
