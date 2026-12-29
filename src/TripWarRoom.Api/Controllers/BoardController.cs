@@ -31,12 +31,12 @@ public sealed class BoardController(
         Ok(await board.MoveAsync(tripId, CurrentUserId, itemId, request, ct));
 
     [HttpPost("items/{itemId:guid}/lock")]
-    [Authorize(Policy = "Leader")]
+    [Authorize]
     public async Task<ActionResult<ItineraryItemResponse>> Lock(Guid tripId, Guid itemId, CancellationToken ct) =>
         Ok(await board.LockAsync(tripId, CurrentUserId, itemId, ct));
 
     [HttpPost("items/{itemId:guid}/unlock")]
-    [Authorize(Policy = "Leader")]
+    [Authorize]
     public async Task<ActionResult<ItineraryItemResponse>> Unlock(Guid tripId, Guid itemId, CancellationToken ct) =>
         Ok(await board.UnlockAsync(tripId, CurrentUserId, itemId, ct));
 

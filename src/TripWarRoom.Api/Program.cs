@@ -31,6 +31,18 @@ if (string.IsNullOrWhiteSpace(signingKey) || signingKey.Length < 32)
     signingKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
 }
 
+// The issuing service and the validation parameters must share one key. In development that key is
+// generated per process, so it is resolved once here rather than read twice from configuration.
+builder.Services.AddSingleton<ITokenService>(new TripWarRoom.Infrastructure.Security.JwtTokenService(
+    new TripWarRoom.Infrastructure.Security.JwtOptions
+    {
+        Issuer = builder.Configuration["Jwt:Issuer"] ?? "trip-war-room",
+        Audience = builder.Configuration["Jwt:Audience"] ?? "trip-war-room-client",
+        SigningKey = signingKey,
+        AccessTokenMinutes = int.TryParse(builder.Configuration["Jwt:AccessTokenMinutes"], out var accessMinutes) ? accessMinutes : 60
+    }));
+
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -109,3 +121,7 @@ app.Map("/ws/trips/{tripId:guid}", async (HttpContext context, Guid tripId, Trip
     await handler.HandleAsync(context, tripId));
 
 app.Run();
+
+
+/// <summary>Exposed so the integration test host can boot the real application.</summary>
+public partial class Program;

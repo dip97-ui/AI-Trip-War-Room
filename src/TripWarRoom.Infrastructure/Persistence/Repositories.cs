@@ -5,6 +5,10 @@ using TripWarRoom.Domain.Exceptions;
 
 namespace TripWarRoom.Infrastructure.Persistence;
 
+// Note on ordering: SQLite cannot ORDER BY a DateTimeOffset column, so timestamp ordering happens in
+// memory in these repositories. The result sets are small (one room, one user) and the same code then
+// behaves identically on SQL Server and on SQLite.
+
 /// <summary>
 /// Single save point for the whole unit of work. A lost optimistic-concurrency race is translated
 /// into a domain exception here so the application layer never sees an EF type.
@@ -49,12 +53,14 @@ public sealed class TripRepository(TripWarRoomDbContext db) : ITripRepository
     public Task<Trip?> GetByInviteCodeAsync(string inviteCode, CancellationToken ct = default) =>
         db.Trips.Include(t => t.Participants).FirstOrDefaultAsync(t => t.InviteCode == inviteCode, ct);
 
-    public async Task<IReadOnlyList<Trip>> ListForUserAsync(Guid userId, CancellationToken ct = default) =>
-        await db.Trips
+    public async Task<IReadOnlyList<Trip>> ListForUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        var rows = await db.Trips
             .Include(t => t.Participants)
             .Where(t => t.LeaderUserId == userId || t.Participants.Any(p => p.UserId == userId))
-            .OrderByDescending(t => t.CreatedAt)
             .ToListAsync(ct);
+        return rows.OrderByDescending(t => t.CreatedAt).ToList();
+    }
 
     public async Task AddAsync(Trip trip, CancellationToken ct = default) => await db.Trips.AddAsync(trip, ct);
 }
@@ -120,11 +126,8 @@ public sealed class ChatMessageRepository(TripWarRoomDbContext db) : IChatMessag
 {
     public async Task<IReadOnlyList<ChatMessage>> ListByTripAsync(Guid tripId, int limit, CancellationToken ct = default)
     {
-        var recent = await db.ChatMessages.Where(m => m.TripId == tripId)
-            .OrderByDescending(m => m.Ts)
-            .Take(limit)
-            .ToListAsync(ct);
-        return recent.OrderBy(m => m.Ts).ToList();
+        var rows = await db.ChatMessages.Where(m => m.TripId == tripId).ToListAsync(ct);
+        return rows.OrderByDescending(m => m.Ts).Take(limit).OrderBy(m => m.Ts).ToList();
     }
 
     public async Task AddAsync(ChatMessage message, CancellationToken ct = default) =>
@@ -140,8 +143,11 @@ public sealed class VoteRepository(TripWarRoomDbContext db) : IVoteRepository
         db.Votes.Include(v => v.Ballots)
             .FirstOrDefaultAsync(v => v.TripId == tripId && v.DayIndex == dayIndex && v.Status == Domain.Enums.VoteStatus.Open, ct);
 
-    public async Task<IReadOnlyList<Vote>> ListByTripAsync(Guid tripId, CancellationToken ct = default) =>
-        await db.Votes.Include(v => v.Ballots).Where(v => v.TripId == tripId).OrderByDescending(v => v.OpenedAt).ToListAsync(ct);
+    public async Task<IReadOnlyList<Vote>> ListByTripAsync(Guid tripId, CancellationToken ct = default)
+    {
+        var rows = await db.Votes.Include(v => v.Ballots).Where(v => v.TripId == tripId).ToListAsync(ct);
+        return rows.OrderByDescending(v => v.OpenedAt).ToList();
+    }
 
     public async Task AddAsync(Vote vote, CancellationToken ct = default) => await db.Votes.AddAsync(vote, ct);
 }
@@ -154,11 +160,17 @@ public sealed class InteractionRepository(TripWarRoomDbContext db) : IInteractio
     public async Task AddRangeAsync(IEnumerable<Interaction> interactions, CancellationToken ct = default) =>
         await db.Interactions.AddRangeAsync(interactions, ct);
 
-    public async Task<IReadOnlyList<Interaction>> ListByUserAsync(Guid userId, CancellationToken ct = default) =>
-        await db.Interactions.Where(i => i.UserId == userId).OrderByDescending(i => i.CreatedAt).ToListAsync(ct);
+    public async Task<IReadOnlyList<Interaction>> ListByUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        var rows = await db.Interactions.Where(i => i.UserId == userId).ToListAsync(ct);
+        return rows.OrderByDescending(i => i.CreatedAt).ToList();
+    }
 
-    public async Task<IReadOnlyList<Interaction>> ListAllAsync(int limit = 5000, CancellationToken ct = default) =>
-        await db.Interactions.OrderByDescending(i => i.CreatedAt).Take(limit).ToListAsync(ct);
+    public async Task<IReadOnlyList<Interaction>> ListAllAsync(int limit = 5000, CancellationToken ct = default)
+    {
+        var rows = await db.Interactions.Take(limit).ToListAsync(ct);
+        return rows.OrderByDescending(i => i.CreatedAt).ToList();
+    }
 }
 
 public sealed class RefreshTokenRepository(TripWarRoomDbContext db) : IRefreshTokenRepository
@@ -181,6 +193,9 @@ public sealed class PresenceRepository(TripWarRoomDbContext db) : IPresenceRepos
     public async Task AddAsync(RoomPresenceEvent presenceEvent, CancellationToken ct = default) =>
         await db.RoomPresenceEvents.AddAsync(presenceEvent, ct);
 
-    public async Task<IReadOnlyList<RoomPresenceEvent>> ListByTripAsync(Guid tripId, CancellationToken ct = default) =>
-        await db.RoomPresenceEvents.Where(p => p.TripId == tripId).OrderBy(p => p.Ts).ToListAsync(ct);
+    public async Task<IReadOnlyList<RoomPresenceEvent>> ListByTripAsync(Guid tripId, CancellationToken ct = default)
+    {
+        var rows = await db.RoomPresenceEvents.Where(p => p.TripId == tripId).ToListAsync(ct);
+        return rows.OrderBy(p => p.Ts).ToList();
+    }
 }

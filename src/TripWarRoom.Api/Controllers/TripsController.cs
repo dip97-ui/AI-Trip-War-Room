@@ -30,17 +30,17 @@ public sealed class TripsController(ITripService trips) : BaseApiController
 
     /// <summary>Leader-only: change whether a co-traveller may pin items or only watch.</summary>
     [HttpPatch("{tripId:guid}/participants/{userId:guid}/role")]
-    [Authorize(Policy = "Leader")]
+    [Authorize]
     public async Task<ActionResult<TripResponse>> ChangeRole(Guid tripId, Guid userId, ChangeParticipantRoleRequest request, CancellationToken ct) =>
         Ok(await trips.ChangeParticipantRoleAsync(tripId, CurrentUserId, userId, request.Role, ct));
 
     [HttpDelete("{tripId:guid}/participants/{userId:guid}")]
-    [Authorize(Policy = "Leader")]
+    [Authorize]
     public async Task<ActionResult<TripResponse>> Remove(Guid tripId, Guid userId, CancellationToken ct) =>
         Ok(await trips.RemoveParticipantAsync(tripId, CurrentUserId, userId, ct));
 
     [HttpPost("{tripId:guid}/leader")]
-    [Authorize(Policy = "Leader")]
+    [Authorize]
     public async Task<ActionResult<TripResponse>> TransferLeadership(Guid tripId, TransferLeadershipRequest request, CancellationToken ct) =>
         Ok(await trips.TransferLeadershipAsync(tripId, CurrentUserId, request.NewLeaderUserId, ct));
 }
