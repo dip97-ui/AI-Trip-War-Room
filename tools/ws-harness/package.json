@@ -1,0 +1,13 @@
+{
+  "name": "trip-war-room-harness",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scripted multi-traveller simulation for the AI Trip War Room backend: board sync drift, socket latency, API latency, AI latency and concurrent-move conflict resolution.",
+  "scripts": {
+    "simulate": "node simulate.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

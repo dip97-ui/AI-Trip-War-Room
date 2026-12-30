@@ -155,9 +155,15 @@ public sealed class TripSocketHandler(
             {
                 case "trip.sync.ping":
                 {
-                    var clientSentAt = payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("clientSentAt", out var sent)
-                        ? sent.GetInt64()
-                        : 0;
+                    // Clients may send an integer or a fractional millisecond clock, so both are accepted.
+                    long clientSentAt = 0;
+                    if (payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("clientSentAt", out var sent))
+                    {
+                        if (!sent.TryGetInt64(out clientSentAt) && sent.TryGetDouble(out var fractional))
+                        {
+                            clientSentAt = (long)Math.Round(fractional);
+                        }
+                    }
                     await SendAsync(socket, new
                     {
                         @event = "trip.sync.pong",

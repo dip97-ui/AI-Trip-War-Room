@@ -1,0 +1,138 @@
+{
+  "generatedAt": "2026-12-30T05:36:26.422Z",
+  "api": "http://127.0.0.1:5312",
+  "clients": 6,
+  "rounds": 15,
+  "tripId": "4db5f803-3694-485a-ab88-722213c760b0",
+  "boardSyncDriftMs": {
+    "count": 75,
+    "p50": 5.94,
+    "p95": 56.42,
+    "max": 56.43,
+    "mean": 9.06
+  },
+  "moveDriftMs": {
+    "count": 50,
+    "p50": 10.01,
+    "p95": 15.95,
+    "max": 15.95,
+    "mean": 10.75
+  },
+  "socketRoundTripMs": {
+    "count": 15,
+    "p50": 0.27,
+    "p95": 2.78,
+    "max": 2.78,
+    "mean": 0.48
+  },
+  "boardReadMs": {
+    "count": 20,
+    "p50": 5.26,
+    "p95": 5.7,
+    "max": 6.16,
+    "mean": 5.28
+  },
+  "aiConciergeMs": {
+    "count": 10,
+    "p50": 7.06,
+    "p95": 69.87,
+    "max": 69.87,
+    "mean": 13.67
+  },
+  "concurrentMove": {
+    "racers": [
+      {
+        "client": "leader",
+        "outcome": "accepted"
+      },
+      {
+        "client": "traveller-1",
+        "outcome": "rejected",
+        "message": "Itinerary item 7b7a5bb1-3f94-4337-9b0d-34be392430d0 is at position version 3, but the request expected 2."
+      }
+    ],
+    "finalStartTime": "16:00:00",
+    "finalVersion": 3
+  },
+  "aiAnswers": [
+    {
+      "suggestedVenueId": "bb241614-a03a-4ff4-abe9-0aeeca963cf9",
+      "sources": 3,
+      "candidates": 3
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    },
+    {
+      "sources": 0,
+      "candidates": 0
+    }
+  ],
+  "sessionAnalytics": {
+    "peakConcurrentPlanners": 6,
+    "conciergeQuestions": 10,
+    "conflictsFlagged": 334,
+    "conflictsResolved": 291,
+    "itemsPinned": 15,
+    "finalPerPerson": [
+      {
+        "name": "Leader",
+        "total": 56.34
+      },
+      {
+        "name": "Traveller 4",
+        "total": 56.34
+      },
+      {
+        "name": "Traveller 1",
+        "total": 56.33
+      },
+      {
+        "name": "Traveller 2",
+        "total": 56.33
+      },
+      {
+        "name": "Traveller 3",
+        "total": 56.33
+      },
+      {
+        "name": "Traveller 5",
+        "total": 56.33
+      }
+    ]
+  },
+  "targets": {
+    "syncDriftMs": 100,
+    "boardReadMs": 200,
+    "aiMs": 3000
+  }
+}
