@@ -10,7 +10,14 @@ using TripWarRoom.Infrastructure;
 using TripWarRoom.Infrastructure.Persistence;
 using TripWarRoom.Infrastructure.Seed;
 
-var builder = WebApplication.CreateBuilder(args);
+// The published Angular client sits next to the DLL, so the web root is resolved from the assembly
+// location rather than the process working directory (which is wherever the app was started from).
+var publishedWebRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    WebRootPath = Directory.Exists(publishedWebRoot) ? publishedWebRoot : "wwwroot"
+});
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton<RoomRegistry>();
@@ -117,6 +124,13 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 
 app.MapControllers();
 app.MapHealthChecks("/health");
+
+// The built Angular client is served from wwwroot when it has been published there, so a demo is one
+// process and one URL. API routes are registered first and therefore win; anything else falls back to
+// the client's index.html so a deep link such as /trips/<id> survives a refresh.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.MapFallbackToFile("{*path:nonfile}", "index.html");
 app.Map("/ws/trips/{tripId:guid}", async (HttpContext context, Guid tripId, TripSocketHandler handler) =>
     await handler.HandleAsync(context, tripId));
 

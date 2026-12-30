@@ -43,7 +43,18 @@ tests/                          unit and integration tests (in progress)
 tools/ws-harness                scripted multi-client simulation (in progress)
 ```
 
-## Run it
+## Run it (one process, one URL)
+
+```bash
+bash scripts/publish-client.sh      # builds the Angular client into the API's wwwroot
+export Jwt__SigningKey="$(openssl rand -base64 48)"
+dotnet run --project src/TripWarRoom.Api --urls http://localhost:5311
+```
+
+Open `http://localhost:5311` - the API serves the client, so there is no CORS setup and no second server.
+Sign in, open a room for `Lisbon, Portugal`, and the board is live.
+
+## Run the API alone
 
 ```bash
 export DOTNET_ROOT=/path/to/dotnet            # .NET 10 SDK
