@@ -87,6 +87,14 @@ export class Api {
   openVote(tripId: string, body: { dayIndex: number; slotStart: string; candidateItemIds: string[]; closesInSeconds: number }): Observable<unknown> {
     return this.http.post(`${this.base}/trips/${tripId}/votes`, body).pipe(catchError(describe));
   }
+
+  castBallot(tripId: string, voteId: string, choiceItemId: string): Observable<unknown> {
+    return this.http.post(`${this.base}/trips/${tripId}/votes/${voteId}/ballot`, { choiceItemId }).pipe(catchError(describe));
+  }
+
+  resolveVote(tripId: string, voteId: string): Observable<unknown> {
+    return this.http.post(`${this.base}/trips/${tripId}/votes/${voteId}/resolve`, {}).pipe(catchError(describe));
+  }
 }
 
 function describe(error: HttpErrorResponse) {
