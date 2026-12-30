@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
-import { Trip } from '../core/models';
+import { DestinationCatalogueEntry, Trip } from '../core/models';
 
 @Component({
   selector: 'app-trips',
@@ -25,9 +25,28 @@ import { Trip } from '../core/models';
         <section class="card">
           <h2>Open a room</h2>
           <form [formGroup]="createForm" (ngSubmit)="create()" novalidate>
-            <label for="destination">Destination</label>
-            <input id="destination" formControlName="destination" placeholder="Lisbon, Portugal" />
-            <p class="hint">Only destinations with a loaded venue dataset can be planned.</p>
+            <label for="destinationPick">Destination</label>
+            <select id="destinationPick" formControlName="destinationPick">
+              @for (entry of catalogue(); track entry.destination) {
+                <option [value]="entry.destination">{{ entry.destination }} &middot; {{ entry.venueCount }} venues loaded</option>
+              }
+              <option [value]="otherDestination">Another destination (no venues loaded)</option>
+            </select>
+
+            @if (customDestination()) {
+              <label for="destination">Destination name</label>
+              <input id="destination" formControlName="destination" placeholder="City, Country" />
+            }
+
+            @if (destinationNote(); as note) {
+              @if (note.warn) {
+                <p class="error" role="status">{{ note.text }}</p>
+              } @else {
+                <p class="hint" role="status">{{ note.text }}</p>
+              }
+            } @else {
+              <p class="hint">Only destinations with a loaded venue dataset can be planned.</p>
+            }
 
             <div class="pair">
               <div>
@@ -99,8 +118,15 @@ export class TripsPage {
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** The sentinel option value for a destination the catalogue does not know about. */
+  readonly otherDestination = '__other';
+  readonly catalogue = signal<DestinationCatalogueEntry[]>([]);
+  readonly customDestination = signal(false);
+  readonly destinationNote = signal<{ text: string; warn: boolean } | null>(null);
+
   readonly createForm = this.builder.nonNullable.group({
-    destination: ['Lisbon, Portugal', Validators.required],
+    destinationPick: ['', Validators.required],
+    destination: [''],
     startDate: ['2027-03-01', Validators.required],
     endDate: ['2027-03-04', Validators.required],
     totalBudget: [500, [Validators.required, Validators.min(1)]],
@@ -113,6 +139,64 @@ export class TripsPage {
 
   constructor() {
     this.reload();
+    this.loadCatalogue();
+
+    this.createForm.controls.destinationPick.valueChanges.subscribe(() => this.refreshDestinationNote());
+    this.createForm.controls.destination.valueChanges.subscribe(() => this.refreshDestinationNote());
+  }
+
+  /** Offers only destinations that actually have venues, so a typo cannot open an empty board. */
+  loadCatalogue(): void {
+    this.api.catalogue().subscribe({
+      next: (payload) => {
+        this.catalogue.set(payload.destinations);
+        const first = payload.destinations[0]?.destination ?? this.otherDestination;
+        if (!this.createForm.controls.destinationPick.value) {
+          this.createForm.controls.destinationPick.setValue(first);
+        }
+        this.refreshDestinationNote();
+      },
+      error: (failure: Error) => {
+        this.catalogue.set([]);
+        this.createForm.controls.destinationPick.setValue(this.otherDestination);
+        this.destinationNote.set({ text: `Could not load the venue catalogue (${failure.message}). Type the destination exactly as the dataset names it, for example Lisbon, Portugal.`, warn: true });
+      }
+    });
+  }
+
+  refreshDestinationNote(): void {
+    const pick = this.createForm.controls.destinationPick.value;
+
+    if (pick !== this.otherDestination) {
+      this.customDestination.set(false);
+      if (this.createForm.controls.destination.value !== pick) {
+        this.createForm.controls.destination.setValue(pick);
+      }
+      const entry = this.catalogue().find((c) => c.destination === pick);
+      this.destinationNote.set(entry
+        ? { text: `${entry.venueCount} venues are loaded for ${entry.destination}.`, warn: false }
+        : null);
+      return;
+    }
+
+    this.customDestination.set(true);
+    const typed = this.createForm.controls.destination.value.trim();
+
+    if (!typed) {
+      this.destinationNote.set({ text: 'Type the destination exactly as the venue dataset names it, for example Lisbon, Portugal.', warn: true });
+      return;
+    }
+
+    const match = this.catalogue().find((c) => c.destination.toLowerCase() === typed.toLowerCase());
+    this.destinationNote.set(match
+      ? { text: `Matches the loaded dataset for ${match.destination} (${match.venueCount} venues).`, warn: false }
+      : { text: `No venue dataset is loaded for "${typed}", so this room will open with an empty board. Pick a destination from the list unless you plan to upload venues first.`, warn: true });
+  }
+
+  /** The destination actually sent to the API. */
+  private resolvedDestination(): string {
+    const pick = this.createForm.controls.destinationPick.value;
+    return (pick === this.otherDestination ? this.createForm.controls.destination.value : pick).trim();
   }
 
   reload(): void {
@@ -130,6 +214,13 @@ export class TripsPage {
   }
 
   create(): void {
+    const destination = this.resolvedDestination();
+
+    if (!destination) {
+      this.error.set('Choose a destination, or type one if it is not in the list.');
+      return;
+    }
+
     if (this.createForm.invalid) {
       this.error.set('Fill in the destination, dates and a budget of at least 1.');
       return;
@@ -137,7 +228,14 @@ export class TripsPage {
 
     this.busy.set(true);
     this.error.set(null);
-    this.api.createTrip(this.createForm.getRawValue()).subscribe({
+    const raw = this.createForm.getRawValue();
+    this.api.createTrip({
+      destination,
+      startDate: raw.startDate,
+      endDate: raw.endDate,
+      totalBudget: raw.totalBudget,
+      maxParticipants: raw.maxParticipants
+    }).subscribe({
       next: (trip) => {
         this.busy.set(false);
         void this.router.navigate(['/trips', trip.tripId]);

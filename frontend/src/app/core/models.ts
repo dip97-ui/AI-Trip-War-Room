@@ -26,6 +26,11 @@ export interface TripParticipant {
   dietaryTags: string[];
 }
 
+export interface DestinationCatalogueEntry {
+  destination: string;
+  venueCount: number;
+}
+
 export interface Trip {
   tripId: string;
   destination: string;

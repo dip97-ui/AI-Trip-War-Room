@@ -6,6 +6,7 @@ import {
   BoardSnapshot,
   ChatMessage,
   ConciergeAnswer,
+  DestinationCatalogueEntry,
   Trip,
   Venue
 } from './models';
@@ -42,6 +43,12 @@ export class Api {
 
   board(tripId: string): Observable<BoardSnapshot> {
     return this.http.get<BoardSnapshot>(`${this.base}/trips/${tripId}/board`).pipe(catchError(describe));
+  }
+
+  /** Destinations that already have a venue dataset, so the room form can offer a picker. */
+  catalogue(): Observable<{ destinations: DestinationCatalogueEntry[] }> {
+    return this.http.get<{ destinations: DestinationCatalogueEntry[] }>(
+      `${this.base}/destinations/catalogue`).pipe(catchError(describe));
   }
 
   venues(destination: string): Observable<{ destination: string; count: number; venues: Venue[] }> {
