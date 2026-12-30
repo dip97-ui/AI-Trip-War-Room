@@ -117,6 +117,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .split li { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid var(--line); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .split li.over { color: var(--warn); }
 
+.conflicts { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.conflicts li { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+.conflicts li:last-child { border-bottom: 0; }
+.vote { margin-top: 0.7rem; }
+.vote-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0; }
+.vote-actions button { margin-top: 0; }
+
 .rooms { list-style: none; margin: 0; padding: 0; }
 .rooms li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
 .rooms a { display: flex; flex-direction: column; text-decoration: none; }
