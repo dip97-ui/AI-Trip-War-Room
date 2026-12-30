@@ -81,6 +81,57 @@ import { BoardSnapshot, ChatMessage, ConciergeAnswer, Trip, Venue } from '../cor
               }
             </section>
 
+            @if (conflicts().length > 0) {
+              <section class="card">
+                <h2>Conflicts</h2>
+                <ul class="conflicts">
+                  @for (conflict of conflicts(); track conflict.details) {
+                    <li>
+                      <span class="pill">{{ conflict.type }}</span>
+                      <span class="muted small">{{ conflict.details }}</span>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            <section class="card">
+              <h2>Votes</h2>
+              @if (openVotes().length === 0) {
+                <p class="muted small">No vote is open. Pin two options on the same day, then open a vote.</p>
+              }
+
+              @for (vote of openVotes(); track vote.voteId) {
+                <div class="vote">
+                  <p class="muted small">Day {{ vote.dayIndex + 1 }} from {{ vote.slotStart }} - closes {{ clock(vote.closesAt) }}</p>
+                  <ul class="split">
+                    @for (candidate of vote.candidateItemIds; track candidate) {
+                      <li>
+                        <span>{{ itemName(candidate) }}</span>
+                        <span>{{ vote.tally[candidate] || 0 }}</span>
+                      </li>
+                    }
+                  </ul>
+                  <div class="vote-actions">
+                    @for (candidate of vote.candidateItemIds; track candidate) {
+                      <button type="button" class="ghost" (click)="castBallot(vote.voteId, candidate)" [disabled]="busy()">
+                        Vote {{ itemName(candidate) }}
+                      </button>
+                    }
+                  </div>
+                  @if (isLeader()) {
+                    <button type="button" class="secondary" (click)="resolveVote(vote.voteId)" [disabled]="busy()">Close vote</button>
+                  }
+                </div>
+              }
+
+              @if (voteDay() !== null) {
+                <button type="button" class="secondary" (click)="openVote(voteDay()!)" [disabled]="busy()">
+                  Open a vote for day {{ voteDay()! + 1 }}
+                </button>
+              }
+            </section>
+
             <section class="card">
               <h2>Pin a venue</h2>
               <form [formGroup]="pinForm" (ngSubmit)="pin()" novalidate>
@@ -175,6 +226,23 @@ export class BoardPage {
   readonly busy = signal(false);
   readonly asking = signal(false);
 
+  readonly conflicts = computed(() => this.snapshot()?.conflicts ?? []);
+
+  readonly openVotes = computed(() => (this.snapshot()?.votes ?? []).filter((vote) => vote.status === 'Open'));
+
+  readonly isLeader = computed(() => {
+    const room = this.trip();
+    const me = this.session.user();
+    return !!room && !!me && room.leaderUserId === me.id;
+  });
+
+  /** The first day that has at least two pinned options, so a vote has something to contest. */
+  readonly voteDay = computed(() => {
+    const items = this.snapshot()?.items ?? [];
+    const contested = this.days().find((day) => items.filter((item) => item.dayIndex === day.index).length >= 2);
+    return contested ? contested.index : null;
+  });
+
   readonly days = computed(() => {
     const room = this.trip();
     if (!room) return [];
@@ -226,6 +294,75 @@ export class BoardPage {
 
   itemsFor(dayIndex: number) {
     return (this.snapshot()?.items ?? []).filter((item) => item.dayIndex === dayIndex);
+  }
+
+  itemName(itemId: string): string {
+    return (this.snapshot()?.items ?? []).find((item) => item.itemId === itemId)?.venueName ?? 'Removed option';
+  }
+
+  clock(iso: string): string {
+    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  openVote(dayIndex: number): void {
+    const tripId = this.trip()?.tripId;
+    const items = this.itemsFor(dayIndex);
+    if (!tripId || items.length < 2) {
+      this.error.set('A vote needs at least two options on the same day.');
+      return;
+    }
+
+    const slotStart = items.map((item) => item.startTime).sort()[0];
+    this.busy.set(true);
+    this.api.openVote(tripId, {
+      dayIndex,
+      slotStart,
+      candidateItemIds: items.map((item) => item.itemId),
+      closesInSeconds: 120
+    }).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.refresh(tripId);
+      },
+      error: (failure: Error) => {
+        this.busy.set(false);
+        this.error.set(failure.message);
+      }
+    });
+  }
+
+  castBallot(voteId: string, choiceItemId: string): void {
+    const tripId = this.trip()?.tripId;
+    if (!tripId) return;
+
+    this.busy.set(true);
+    this.api.castBallot(tripId, voteId, choiceItemId).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.refresh(tripId);
+      },
+      error: (failure: Error) => {
+        this.busy.set(false);
+        this.error.set(failure.message);
+      }
+    });
+  }
+
+  resolveVote(voteId: string): void {
+    const tripId = this.trip()?.tripId;
+    if (!tripId) return;
+
+    this.busy.set(true);
+    this.api.resolveVote(tripId, voteId).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.refresh(tripId);
+      },
+      error: (failure: Error) => {
+        this.busy.set(false);
+        this.error.set(failure.message);
+      }
+    });
   }
 
   pin(): void {
