@@ -1,0 +1,20 @@
+# Render blueprint. Free plan, Docker runtime, no card required for this configuration.
+# SQLite is used because no free SQL Server host exists; the data is ephemeral on the free plan and
+# resets when the instance restarts. SQL Server stays the documented production target.
+services:
+  - type: web
+    name: ai-trip-war-room
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: Database__Provider
+        value: Sqlite
+      - key: ConnectionStrings__Sqlite
+        value: Data Source=/tmp/trip-war-room.db
+      - key: Jwt__SigningKey
+        generateValue: true
+      - key: ASPNETCORE_URLS
+        value: http://0.0.0.0:8080
