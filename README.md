@@ -74,6 +74,12 @@ dotnet run --project src/TripWarRoom.Api
 
 Swagger UI: `/swagger`. Health: `/health`.
 
+## Client
+
+The Angular 21 client is served by the API, so a single process is the whole app. Verified in headless Chrome
+against the running API: `/sign-in` renders, and `/trips` redirects a signed-out visitor back to the sign-in
+screen. ![sign-in](docs/screenshots/sign-in.png)
+
 ## Documentation
 
 - `docs/architecture.md` - layers, the repository seam, the live-board sequence, concurrency, the concierge pipeline, deviations
