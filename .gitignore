@@ -10,3 +10,4 @@ frontend/dist/
 *.db-wal
 appsettings.Local.json
 tools/ws-harness/node_modules/
+frontend/.angular/
