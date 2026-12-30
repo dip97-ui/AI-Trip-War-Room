@@ -1,0 +1,294 @@
+{
+  "info": {
+    "name": "AI Trip War Room",
+    "description": "Run the folders top to bottom: Auth captures the token, Trips captures the trip id, Catalogue captures a venue id, Board captures an item id, Concierge and Votes use them. Variables are filled by each request's test script.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5311" },
+    { "key": "accessToken", "value": "" },
+    { "key": "tripId", "value": "" },
+    { "key": "inviteCode", "value": "" },
+    { "key": "venueId", "value": "" },
+    { "key": "itemId", "value": "" },
+    { "key": "secondItemId", "value": "" },
+    { "key": "voteId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register leader",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "register"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"leader@example.com\",\n  \"displayName\": \"Trip Leader\",\n  \"password\": \"boardroom1\",\n  \"role\": \"Planner\",\n  \"budgetCeiling\": 70,\n  \"dietaryTags\": [\"vegetarian\"]\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"] } }]
+        },
+        {
+          "name": "Register second traveller",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "register"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"traveller@example.com\",\n  \"displayName\": \"Second Traveller\",\n  \"password\": \"boardroom1\",\n  \"role\": \"Planner\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"leader@example.com\",\n  \"password\": \"boardroom1\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"] } }]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Trips",
+      "item": [
+        {
+          "name": "Create trip",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destination\": \"Lisbon, Portugal\",\n  \"startDate\": \"2027-03-01\",\n  \"endDate\": \"2027-03-04\",\n  \"totalBudget\": 500,\n  \"maxParticipants\": 6\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const body = pm.response.json();",
+            "pm.collectionVariables.set('tripId', body.tripId);",
+            "pm.collectionVariables.set('inviteCode', body.inviteCode);"
+          ] } }]
+        },
+        {
+          "name": "Join with invite code",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/join", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "join"] },
+            "body": { "mode": "raw", "raw": "{\n  \"inviteCode\": \"{{inviteCode}}\",\n  \"role\": \"Planner\"\n}" }
+          }
+        },
+        {
+          "name": "My trips",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Catalogue",
+      "item": [
+        {
+          "name": "Venues in destination",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/destinations/Lisbon, Portugal/venues",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "destinations", "Lisbon, Portugal", "venues"]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const dinners = pm.response.json().venues.filter(v => v.category === 'dinner');",
+            "pm.collectionVariables.set('venueId', dinners[0].venueId);",
+            "pm.collectionVariables.set('secondVenueId', dinners[1].venueId);"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "4. Board",
+      "item": [
+        {
+          "name": "Pin an item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "items"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venueId\": \"{{venueId}}\",\n  \"dayIndex\": 0,\n  \"startTime\": \"19:00:00\",\n  \"endTime\": \"20:30:00\"\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('itemId', pm.response.json().itemId);"] } }]
+        },
+        {
+          "name": "Pin a competing item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "items"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venueId\": \"{{secondVenueId}}\",\n  \"dayIndex\": 0,\n  \"startTime\": \"20:00:00\",\n  \"endTime\": \"21:00:00\"\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('secondItemId', pm.response.json().itemId);"] } }]
+        },
+        {
+          "name": "Move with a stale version (expect 409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/items/{{itemId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "items", "{{itemId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"dayIndex\": 1,\n  \"startTime\": \"12:00:00\",\n  \"endTime\": \"13:00:00\",\n  \"positionVersion\": 99\n}" }
+          }
+        },
+        {
+          "name": "Lock the item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/items/{{itemId}}/lock", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "items", "{{itemId}}", "lock"] }
+          }
+        },
+        {
+          "name": "Board snapshot",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/board", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "board"] }
+          }
+        },
+        {
+          "name": "Budget (weighted)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/budget?mode=weighted",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "trips", "{{tripId}}", "budget"],
+              "query": [{ "key": "mode", "value": "weighted" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Concierge",
+      "item": [
+        {
+          "name": "Ask a constrained question",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/ai/ask", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "ai", "ask"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Suggest a vegetarian dinner under 25 per person within 2 km\",\n  \"anchorItemId\": \"{{itemId}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Votes",
+      "item": [
+        {
+          "name": "Open a contested vote",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/votes", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "votes"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dayIndex\": 0,\n  \"slotStart\": \"19:00:00\",\n  \"candidateItemIds\": [\"{{itemId}}\", \"{{secondItemId}}\"],\n  \"closesInSeconds\": 300\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('voteId', pm.response.json().voteId);"] } }]
+        },
+        {
+          "name": "Cast a ballot",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/votes/{{voteId}}/ballot", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "votes", "{{voteId}}", "ballot"] },
+            "body": { "mode": "raw", "raw": "{\n  \"choiceItemId\": \"{{itemId}}\"\n}" }
+          }
+        },
+        {
+          "name": "Resolve the vote",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/votes/{{voteId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "votes", "{{voteId}}", "resolve"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Analytics",
+      "item": [
+        {
+          "name": "Session analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/trips/{{tripId}}/analytics", "host": ["{{baseUrl}}"], "path": ["api", "v1", "trips", "{{tripId}}", "analytics"] }
+          }
+        },
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/dashboard", "host": ["{{baseUrl}}"], "path": ["api", "v1", "dashboard"] }
+          }
+        }
+      ]
+    }
+  ]
+}

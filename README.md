@@ -63,6 +63,32 @@ dotnet run --project src/TripWarRoom.Api
 
 Swagger UI: `/swagger`. Health: `/health`.
 
+## Documentation
+
+- `docs/architecture.md` - layers, the repository seam, the live-board sequence, concurrency, the concierge pipeline, deviations
+- `docs/api-reference.md` - every REST route and WebSocket event with payloads
+- `docs/schema.md` - tables, keys, indexes, the concurrency token
+- `docs/performance.md` - measured drift, latency and concurrency numbers from the harness
+- `docs/retrospective.md` - what was built, what was descoped, what comes next
+- `postman/TripWarRoom.postman_collection.json` - run the folders top to bottom
+
+## Tests
+
+```bash
+dotnet test            # 40 tests: 33 unit + 7 integration (real pipeline, real sockets)
+```
+
+## Multi-client harness
+
+```bash
+dotnet src/TripWarRoom.Api/bin/Debug/net10.0/TripWarRoom.Api.dll --urls http://127.0.0.1:5312 &
+cd tools/ws-harness && npm install && API_BASE=http://127.0.0.1:5312 CLIENTS=6 ROUNDS=15 node simulate.mjs
+```
+
+It registers travellers, opens one socket each, pins and moves items, measures broadcast drift, socket
+round-trip, REST and concierge latency, and races two clients into the same item to prove the
+position-version rule. Results land in `tools/ws-harness/last-run.json`.
+
 ## Status
 
 Implemented: domain rules (budget splits, lifecycle, optimistic position versions, constraint matching,
@@ -71,5 +97,7 @@ conflict detection), auth and RBAC, trips and invite flow, board REST surface, W
 venue upload with per-row validation, dataset seed (20 authored Lisbon venues covering every dietary tag,
 budget breaches and restrictive hours).
 
-Still to come: automated test suite, scripted multi-client harness with measured drift and latency,
-Angular client, architecture/API reference docs, Postman collection, retrospective.
+Done: the automated suite, the scripted harness with measured numbers, and the documentation set.
+
+Still to come: the Angular 21 client, a recorded walkthrough, and SQL Server migrations before any hosted
+deployment.
