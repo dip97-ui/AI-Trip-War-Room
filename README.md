@@ -86,7 +86,7 @@ Swagger UI: `/swagger`. Health: `/health`.
 ## Tests
 
 ```bash
-dotnet test            # 40 tests: 33 unit + 7 integration (real pipeline, real sockets)
+dotnet test            # 42 tests: 33 unit + 9 integration (real pipeline, real sockets)
 ```
 
 ## Multi-client harness
