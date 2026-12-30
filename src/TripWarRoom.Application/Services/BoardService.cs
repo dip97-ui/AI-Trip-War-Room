@@ -205,8 +205,13 @@ public sealed class BoardService(
             DateTimeOffset.UtcNow);
     }
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, string> LastConflictSignature = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, HashSet<string>> OpenConflicts = new();
 
+    /// <summary>
+    /// Re-evaluates the board and reports only conflicts that have just appeared. A conflict that was
+    /// already open is not logged again, and one that has cleared drops out of the set, so the count of
+    /// flagged conflicts reflects real events rather than the number of board mutations.
+    /// </summary>
     private async Task PublishConflictsAndBudgetAsync(Trip trip, CancellationToken ct)
     {
         var board = await items.ListByTripAsync(trip.Id, ct);
@@ -214,22 +219,28 @@ public sealed class BoardService(
         var participants = await users.ListAsync(trip.Participants.Select(p => p.UserId).ToArray(), ct);
         var conflicts = DetectConflicts(trip, board, venueLookup, participants);
 
-        // Only a new conflict signature is written to the room log and broadcast, so a busy board does
-        // not spam the same warning on every keystroke. The log is what the analytics endpoint counts.
-        var signature = string.Join("|", conflicts.Select(c => $"{c.Type}:{string.Join(',', c.ItemIds)}").OrderBy(s => s));
-        var isNew = !LastConflictSignature.TryGetValue(trip.Id, out var previous) || previous != signature;
-        if (isNew)
-        {
-            LastConflictSignature[trip.Id] = signature;
-            foreach (var conflict in conflicts)
-            {
-                await chat.AddAsync(new ChatMessage(Guid.NewGuid(), trip.Id, null, Domain.Enums.ChatMessageType.Conflict,
-                    $"{conflict.Type}: {conflict.Details}"), ct);
-                await publisher.PublishAsync(trip.Id, "trip.board.conflict", conflict, ct);
-            }
+        static string Key(ConflictResponse conflict) =>
+            $"{conflict.Type}:{string.Join(',', conflict.ItemIds.OrderBy(id => id))}:{conflict.Details}";
 
-            if (conflicts.Count > 0) await unitOfWork.SaveChangesAsync(ct);
+        var current = conflicts.Select(Key).ToHashSet();
+        var known = OpenConflicts.GetOrAdd(trip.Id, _ => []);
+
+        List<ConflictResponse> opened;
+        lock (known)
+        {
+            opened = conflicts.Where(conflict => !known.Contains(Key(conflict))).ToList();
+            known.Clear();
+            foreach (var key in current) known.Add(key);
         }
+
+        foreach (var conflict in opened)
+        {
+            await chat.AddAsync(new ChatMessage(Guid.NewGuid(), trip.Id, null, Domain.Enums.ChatMessageType.Conflict,
+                $"{conflict.Type}: {conflict.Details}"), ct);
+            await publisher.PublishAsync(trip.Id, "trip.board.conflict", conflict, ct);
+        }
+
+        if (opened.Count > 0) await unitOfWork.SaveChangesAsync(ct);
 
         await publisher.PublishAsync(trip.Id, "trip.budget.update", BuildBudget(trip, board, venueLookup, participants), ct);
     }

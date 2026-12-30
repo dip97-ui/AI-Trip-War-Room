@@ -13,11 +13,11 @@ localhost. Raw output: `tools/ws-harness/last-run.json`.
 
 | Dimension | Target (PRD 10.2) | Measured p50 | Measured p95 | Max | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| Board sync drift, pin broadcast to every other client (75 samples) | < 100 ms | 5.94 ms | 56.42 ms | 56.43 ms | within target |
-| Board sync drift, move broadcast (50 samples) | < 100 ms | 10.01 ms | 15.95 ms | 15.95 ms | within target |
-| Socket round trip, `trip.sync.ping` to `trip.sync.pong` (15 samples) | - | 0.27 ms | 2.78 ms | 2.78 ms | - |
-| Board read, `GET /api/v1/trips/{id}/board` (20 samples) | < 200 ms | 5.26 ms | 5.70 ms | 6.16 ms | within target |
-| AI concierge, `POST /ai/ask` (10 samples) | < 3 s | 7.06 ms | 69.87 ms | 69.87 ms | within target |
+| Board sync drift, pin broadcast to every other client (75 samples) | < 100 ms | 5.96 ms | 58.16 ms | 58.16 ms | within target |
+| Board sync drift, move broadcast (50 samples) | < 100 ms | 5.11 ms | 15.02 ms | 15.02 ms | within target |
+| Socket round trip, `trip.sync.ping` to `trip.sync.pong` (15 samples) | - | 0.45 ms | 2.39 ms | 2.39 ms | - |
+| Board read, `GET /api/v1/trips/{id}/board` (20 samples) | < 200 ms | 4.80 ms | 5.93 ms | 5.98 ms | within target |
+| AI concierge, `POST /ai/ask` (10 samples) | < 3 s | 6.32 ms | 64.40 ms | 64.40 ms | within target |
 
 The concierge figure is low because the shipped answer generator is deterministic and runs in-process;
 it is retrieval plus template composition, not a network call to a hosted model. An LLM-backed
@@ -43,9 +43,11 @@ the persisted state matches the winner.
 peakConcurrentPlanners : 6      (measured from the persisted socket connect/disconnect log)
 conciergeQuestions     : 10
 itemsPinned            : 15
+conflictsFlagged       : 117    (each distinct conflict, logged once when it first appears)
+conflictsResolved      : 75     (flagged minus the conflicts still open on the board)
 finalPerPerson         : 56.34, 56.34, 56.33, 56.33, 56.33, 56.33   (sums to 338.00 exactly)
 ```
 
-Known rough edge: the conflict log records a row per distinct conflict signature per board mutation, so a
-run that pins fifteen overlapping items inflates `conflictsFlagged`. The number is honest but the
-granularity is per-mutation rather than per-conflict-lifetime, which is worth tightening before review.
+A conflict is written to the room log once, when it first appears, and drops out of the open set when it
+clears. Fifteen pins placed into overlapping slots legitimately create a lot of distinct overlaps, so 117 is
+the real count of conflict events in this run, not a duplicate-counting artefact.
