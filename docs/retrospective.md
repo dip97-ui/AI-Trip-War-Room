@@ -10,9 +10,10 @@ over an authored venue dataset with citations, a conflict detector for overlaps 
 hybrid recommender over recorded interactions, session analytics measured from a persisted presence log, and
 an admin venue-upload endpoint with per-row validation.
 
-40 automated tests cover the rules that matter: budget arithmetic, the board state machine, constraint
-compliance across 24 simulated requests, conflict detection, RBAC rejections, the concurrent-move conflict,
-a full vote, and a two-client live board update over real sockets.
+42 automated tests cover the rules that matter: budget arithmetic, the board state machine, constraint
+compliance across 24 simulated requests, conflict detection, RBAC rejections on both REST and the socket,
+the concurrent-move conflict, a full vote, a two-client live board update over real sockets, and a reconnect
+that restores the board.
 
 ## What was descoped, and why
 
@@ -31,7 +32,8 @@ a full vote, and a two-client live board update over real sockets.
 
 1. Angular 21 client: board canvas, budget panel, chat, concierge panel, dashboard, venue upload.
 2. Postman collection and a recorded walkthrough, per PRD 12.2.
-3. Tighten the conflict log to one row per conflict lifetime rather than per mutation.
+3. ~~Tighten the conflict log to one row per conflict lifetime rather than per mutation.~~ Done: a conflict
+   is logged when it appears and drops out when it clears.
 4. Rate limiting on auth and on the concierge endpoint, and a per-room cap on socket connections.
 5. Replace the in-memory room registry with a Redis-backed one so the API can scale horizontally.
 
